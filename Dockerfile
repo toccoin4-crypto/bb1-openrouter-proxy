@@ -30,7 +30,33 @@ class Handler(BaseHTTPRequestHandler):
         path = self.path.split("?", 1)[0]
 
         if self.command == "GET" and path == "/health":
-            self.send_json(200, {"ok": True})
+            self.send_json(200, {"ok": True, "version": "3"})
+            return
+
+        if self.command == "GET" and path == "/test-openrouter":
+            if not OPENROUTER_API_KEY:
+                self.send_json(503, {"ok": False, "error": "OpenRouter is not configured"})
+                return
+            request = urllib.request.Request(
+                "https://openrouter.ai/api/v1/models",
+                headers={
+                    "Authorization": f"Bearer {OPENROUTER_API_KEY}",
+                    "Accept": "application/json",
+                    "HTTP-Referer": "https://t.me/BB_N_1",
+                    "X-OpenRouter-Title": "BB1 Telegram Bot",
+                },
+                method="GET",
+            )
+            try:
+                with urllib.request.urlopen(request, timeout=30) as response:
+                    self.send_json(200, {"ok": True, "openrouter_status": response.status})
+            except urllib.error.HTTPError as error:
+                self.send_json(
+                    200,
+                    {"ok": False, "openrouter_status": error.code},
+                )
+            except Exception:
+                self.send_json(200, {"ok": False, "error": "OpenRouter is unreachable"})
             return
 
         if not PROXY_TOKEN or not OPENROUTER_API_KEY:
